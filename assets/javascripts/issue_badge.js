@@ -11,9 +11,26 @@ const badgeTemplate = `
 </div>
 `
 
+// Some themes have no #loggedas element: fall back to other top bar elements.
+const findBadgeAnchor = () => {
+  return document.getElementById('loggedas') ||
+    document.getElementById('account') ||
+    document.getElementById('top-menu') ||
+    document.body
+}
+
+const insertBadge = () => {
+  const anchor = findBadgeAnchor()
+  if (anchor.id === 'loggedas') {
+    anchor.insertAdjacentHTML('afterend', badgeTemplate)
+  } else {
+    anchor.insertAdjacentHTML('afterbegin', badgeTemplate)
+  }
+}
+
 const loadBadge = (url, optionPollUrl) => {
   baseRequest(url, 'json').then((data) => {
-    document.getElementById('loggedas').insertAdjacentHTML('afterend', badgeTemplate)
+    insertBadge()
     changeBadgeLocation()
     let status = document.getElementById('issue_badge_number')
     let badgeLink = document.getElementById('link_issue_badge')
@@ -28,7 +45,7 @@ const loadBadge = (url, optionPollUrl) => {
     if (optionPollUrl) {
       pollBadgeCount(optionPollUrl)
     }
-  }).catch(() => { /* do nothing */ })
+  }).catch((e) => { console.warn('redmine_issue_badge: could not load badge', e) })
 }
 
 // Load and popup BadgeContents
@@ -88,6 +105,7 @@ const changeBadgeLocation = () => {
     if (loggedas) {
       loggedas.insertAdjacentElement('afterend', issueBadgeElement)
     }
+    // Without #loggedas the badge stays where insertBadge() put it.
   }
 }
 
