@@ -7,7 +7,7 @@ class IssueBadgeController < ApplicationController
   before_action :find_user, :all_issues, :define_limit
 
   def index
-    all_issues_count = @query.issue_count
+    all_issues_count = cached_issue_count
 
     render json: { status: true,
                    all_issues_count: all_issues_count,
@@ -19,7 +19,7 @@ class IssueBadgeController < ApplicationController
   def issues_count
     render(plain: { status: false }.to_json) && return if User.current.anonymous?
 
-    all_issues_count = @query.issue_count
+    all_issues_count = cached_issue_count
     render json: { status: true,
                    all_issues_count: all_issues_count,
                    badge_color: all_issues_count.zero? ? 'green' : 'red', content_path: content_path }.to_json
@@ -49,8 +49,20 @@ class IssueBadgeController < ApplicationController
     @limit = Setting.plugin_redmine_issue_badge['number_to_display'] || 5
   end
 
+  # Memoized: it is read several times per request.
   def setting
-    IssueBadgeUserSetting.find_or_create_by_user_id(@user)
+    @setting ||= IssueBadgeUserSetting.find_or_create_by_user_id(@user)
+  end
+
+  # The count runs on every page load (and on every poll), and on big
+  # installations the visibility joins make it expensive. A short cache keeps
+  # repeated page views from re-running it.
+  COUNT_CACHE_SECONDS = 120
+
+  def cached_issue_count
+    key = ['issue_badge', 'count', @user.id, setting.query_id, setting.show_assigned_to_group?,
+           @user.group_ids.sort]
+    Rails.cache.fetch(key, expires_in: COUNT_CACHE_SECONDS) { @query.issue_count }
   end
 
   def all_issues
