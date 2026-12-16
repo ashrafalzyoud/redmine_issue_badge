@@ -73,7 +73,8 @@ class IssueBadgeController < ApplicationController
 
     @query = IssueQuery.new(name: l(:label_assigned_to_me_issues), user: User.current)
     @query.add_filter 'assigned_to_id', '=', condition
-    @query.add_filter 'project.status', '=', [Project::STATUS_ACTIVE.to_s]
+    # No project.status filter: Redmine's own "assigned to me" list does not use it, and
+    # its nested-set sub-select made the count slow once group assignments were included.
   end
 
   def all_issues_based_on_query
