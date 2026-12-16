@@ -1,55 +1,59 @@
-<div id="issue_badge_contents" class="notifications arrow_box">
-  <div class="header" id="issue_badge_contents_header">
-    <% if @query.present? %>
-      <%= @query.name %>
-    <% else %>
-      <%= l(:label_assigned_to_me_issues) %>
-    <% end %>
-  </div>
-  <!-- contents will be injected. -->
-  <!-- issue list -->
-  <% if @error_message.blank? && @limited_issues.any? %>
-    <div class="contents_wrapper">
-      <div class="contents_wrapper_inner">
-        <% @limited_issues.each do |issue|  %>
-        <div class="issue_badge_content">
-        <%= link_to("#{issue.id} #{truncate(issue.subject, length: 40)}", issue_path(issue),
-                  { title: "#{issue.subject} - #{format_time(issue.created_on)}",
-                    class:  issue.assigned_to.is_a?(Group) ? 'groups' : 'users' } ) %>
-          <div class="metadata"><%= l(:label_project) %>: <%= issue.project %></div>
-        </div>
+<div id="issue_badge_contents" class="ib-card" role="dialog">
+  <div class="ib-header">
+    <span class="ib-title">
+      <% if @query.present? %>
+        <%= @query.name %>
+      <% else %>
+        <%= l(:label_assigned_to_me_issues) %>
       <% end %>
-      </div>
-    </div>
-  <% end %>
-
-  <div class="<%= @limited_issues.empty? ? 'no-issue' : 'has-issue' %>">
-    ...
+    </span>
   </div>
-
-  <% if @limited_issues.blank? %>
-    <div class="contextual">
-      <% if User.current.allowed_to?(:add_issues, @project, :global => true) && (@project.nil? || Issue.allowed_target_trackers(@project).any?) %>
-        <%= link_to l(:label_issue_new), _new_project_issue_path(@project), :class => 'icon icon-add new-issue' %>
-      <% end %>
-    </div>
-  <% end %>
 
   <% if @error_message.present? %>
-    <div class="error_message">
-      <p style="white-space: normal;"><%= l(@error_message) %></p>
-    <div>
+    <div class="ib-empty ib-error"><%= l(@error_message) %></div>
+  <% elsif @limited_issues.blank? %>
+    <div class="ib-empty"><%= l(:label_no_data) %></div>
+  <% else %>
+    <ul class="ib-list">
+      <% @limited_issues.each do |issue| %>
+        <% is_group = issue.assigned_to.is_a?(Group) %>
+        <li>
+          <%= link_to issue_path(issue), class: "ib-item #{is_group ? 'groups' : 'users'}",
+                      title: "#{issue.subject} - #{format_time(issue.created_on)}" do %>
+            <span class="ib-icon" aria-hidden="true">
+              <% if is_group %>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 11a3 3 0 1 0-2.8-4A3 3 0 0 0 16 11Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13Zm8 0c-.3 0-.6 0-1 .1a4.2 4.2 0 0 1 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5Z"/></svg>
+              <% else %>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-3.3 0-9 1.7-9 5v2h18v-2c0-3.3-5.7-5-9-5Z"/></svg>
+              <% end %>
+            </span>
+            <span class="ib-main">
+              <span class="ib-subject"><span class="ib-id">#<%= issue.id %></span> <%= issue.subject %></span>
+              <span class="ib-meta"><%= issue.project %> · <%= issue.status %></span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if @limited_issues.blank? && @error_message.blank? &&
+        User.current.allowed_to?(:add_issues, @project, :global => true) &&
+        (@project.nil? || Issue.allowed_target_trackers(@project).any?) %>
+    <div class="ib-new">
+      <%= link_to l(:label_issue_new), _new_project_issue_path(@project), :class => 'new-issue' %>
+    </div>
   <% end %>
 
   <% if @error_message.blank? %>
-    <div class="footer">
+    <div class="ib-footer">
       <% if @query.present? && @query&.id.present? %>
         <%= link_to _project_issues_path(@query.project, { query_id: @query.id }), title: @query.name do %>
-          <%= l(:label_query) %>
+          <%= l(:label_query) %> <span class="ib-arrow" aria-hidden="true"></span>
         <% end %>
       <% else %>
         <%= link_to issues_path(set_filter: 1, assigned_to_id: 'me', sort: 'priority:desc,updated_on:desc'), title: t(:label_assigned_to_me_issues) do %>
-          <%= l(:label_assigned_to_me_issues) %>
+          <%= l(:label_assigned_to_me_issues) %> <span class="ib-arrow" aria-hidden="true"></span>
         <% end %>
       <% end %>
     </div>

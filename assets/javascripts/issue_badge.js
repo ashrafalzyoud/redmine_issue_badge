@@ -1,122 +1,129 @@
-// call issue_badge
+// Issue badge: shows the number of assigned issues in the top bar.
 /* eslint-disable no-unused-vars */
-/* eslint-env jquery */
 const badgeTemplate = `
-<div id="issue_badge">
-  <li class="starting_point">
-    <a style="cursor: pointer" onclick="displayBadgeContents();" id="link_issue_badge" data-content_path="">
-      <span id="issue_badge_number" class="badge red"></span>
-    </a>
-  </li>
-</div>
+<span id="issue_badge" class="ib-wrap">
+  <a href="#" id="link_issue_badge" role="button" aria-haspopup="true" data-content_path="">
+    <span id="issue_badge_number" class="badge red"></span>
+  </a>
+</span>
 `
 
-// Some themes have no #loggedas element: fall back to other top bar elements.
-const findBadgeAnchor = () => {
-  return document.getElementById('loggedas') ||
-    document.getElementById('account') ||
-    document.getElementById('top-menu') ||
-    document.body
+const isRtl = () => {
+  return document.documentElement.dir === 'rtl' ||
+    document.body.classList.contains('rtl') ||
+    window.getComputedStyle(document.body).direction === 'rtl'
 }
 
+// Put the badge in the top bar. In right-to-left pages it becomes the first
+// (right-most) item of the top menu. Themes without #loggedas are supported.
 const insertBadge = () => {
-  const anchor = findBadgeAnchor()
-  if (anchor.id === 'loggedas') {
-    anchor.insertAdjacentHTML('afterend', badgeTemplate)
-  } else {
-    anchor.insertAdjacentHTML('afterbegin', badgeTemplate)
+  const menuList = document.querySelector('#top-menu > ul')
+  if (isRtl() && menuList) {
+    const item = document.createElement('li')
+    item.className = 'ib-menu-item'
+    item.innerHTML = badgeTemplate
+    menuList.insertBefore(item, menuList.firstChild)
+    return
   }
+  const loggedas = document.getElementById('loggedas')
+  if (loggedas) {
+    loggedas.insertAdjacentHTML('afterend', badgeTemplate)
+    return
+  }
+  const anchor = document.getElementById('account') || document.getElementById('top-menu') || document.body
+  anchor.insertAdjacentHTML('afterbegin', badgeTemplate)
+}
+
+const updateBadge = (data) => {
+  const status = document.getElementById('issue_badge_number')
+  const badgeLink = document.getElementById('link_issue_badge')
+  if (!status || !badgeLink) return false
+  if (typeof data.all_issues_count !== 'undefined' && data.status === true) {
+    status.textContent = data.all_issues_count
+    status.className = 'badge ' + data.badge_color
+    badgeLink.dataset.content_path = data.content_path
+    return true
+  }
+  status.textContent = '?'
+  return false
 }
 
 const loadBadge = (url, optionPollUrl) => {
   baseRequest(url, 'json').then((data) => {
     insertBadge()
-    changeBadgeLocation()
-    let status = document.getElementById('issue_badge_number')
-    let badgeLink = document.getElementById('link_issue_badge')
-    document.getElementById('issue_badge').style.display = 'block'
-    if (typeof data.all_issues_count !== 'undefined' && data.status === true) {
-      status.textContent = data.all_issues_count
-      status.className = 'badge ' + data.badge_color
-      badgeLink.dataset.content_path = data.content_path
-    } else {
-      status.textContent = '?'
-    }
+    document.getElementById('link_issue_badge').addEventListener('click', toggleBadgeContents)
+    updateBadge(data)
     if (optionPollUrl) {
       pollBadgeCount(optionPollUrl)
     }
   }).catch((e) => { console.warn('redmine_issue_badge: could not load badge', e) })
 }
 
-// Load and popup BadgeContents
-const displayBadgeContents = () => {
-  let url = document.getElementById('link_issue_badge').dataset.content_path
+const closeBadgeContents = () => {
+  const contents = document.getElementById('issue_badge_contents')
+  if (contents) contents.remove()
+}
+
+// The card is fixed-positioned under the badge and kept inside the viewport,
+// so it is never clipped by the top bar.
+const positionBadgeContents = () => {
+  const contents = document.getElementById('issue_badge_contents')
+  const link = document.getElementById('link_issue_badge')
+  if (!contents || !link) return
+  const rect = link.getBoundingClientRect()
+  const width = contents.offsetWidth
+  let left = isRtl() ? rect.right - width : rect.left
+  left = Math.max(8, Math.min(left, window.innerWidth - width - 8))
+  contents.style.top = (rect.bottom + 8) + 'px'
+  contents.style.left = left + 'px'
+}
+
+const toggleBadgeContents = (event) => {
+  event.preventDefault()
+  if (document.getElementById('issue_badge_contents')) {
+    closeBadgeContents()
+    return
+  }
+  const url = document.getElementById('link_issue_badge').dataset.content_path
   baseRequest(url).then((html) => {
-    if (html.length > 0) {
-      document.getElementById('link_issue_badge').insertAdjacentHTML('afterend', html)
+    if (html.length > 0 && !document.getElementById('issue_badge_contents')) {
+      document.body.insertAdjacentHTML('beforeend', html)
+      positionBadgeContents()
     }
   }).catch(() => { /* do nothing */ })
 }
 
-// Hide BadgeContents
+// Close when clicking outside the card, pressing Escape or resizing.
 document.addEventListener('click', (event) => {
-  const badgeContents = document.getElementById('issue_badge_contents')
-
-  if (badgeContents && event.target !== badgeContents) {
-    badgeContents.remove()
+  const contents = document.getElementById('issue_badge_contents')
+  const wrap = document.getElementById('issue_badge')
+  if (contents && !contents.contains(event.target) && !(wrap && wrap.contains(event.target))) {
+    closeBadgeContents()
   }
 })
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeBadgeContents()
+})
+window.addEventListener('resize', closeBadgeContents)
 
 // Polling setting
 const pollBadgeCount = (pollingUrl) => {
-  const poll = (pollingUrl) => {
-    let status = document.getElementById('issue_badge_number')
+  const poll = () => {
     baseRequest(pollingUrl, 'json')
       .then((data) => {
-        document.getElementById('issue_badge').style.display = 'block'
-        let badgeLink = document.getElementById('link_issue_badge')
-        if (typeof data.all_issues_count !== 'undefined' && data.status === true) {
-          status.textContent = data.all_issues_count
-          status.className = 'badge ' + data.badge_color
-          badgeLink.dataset.content_path = data.content_path
-        } else {
-          status.textContent = '?'
-          clearInterval(pollInterval)
-        }
+        if (!updateBadge(data)) clearInterval(pollInterval)
       })
       .catch(() => {
-        // Stop polling and resolve
         clearInterval(pollInterval)
       })
   }
-  const pollInterval = setInterval(poll, 60000, pollingUrl)
-}
-
-// For responsive: change the place to display badge
-const changeBadgeLocation = () => {
-  const issueBadgeElement = document.getElementById('issue_badge')
-  if (window.matchMedia('(max-width: 899px)').matches) {
-    const quickSearch = document.getElementById('quick-search')
-    if (quickSearch) {
-      quickSearch.insertBefore(issueBadgeElement, quickSearch.firstChild)
-    }
-  } else {
-    const loggedas = document.getElementById('loggedas')
-    if (loggedas) {
-      loggedas.insertAdjacentElement('afterend', issueBadgeElement)
-    }
-    // Without #loggedas the badge stays where insertBadge() put it.
-  }
-}
-
-window.onresize = () => {
-  changeBadgeLocation()
+  const pollInterval = setInterval(poll, 60000)
 }
 
 // Common method to send request and return response text
 const baseRequest = (url, type) => {
   return new Promise((resolve, reject) => {
-    let request = new window.XMLHttpRequest()
+    const request = new window.XMLHttpRequest()
     request.open('GET', url, true)
 
     if (type) {
@@ -124,7 +131,7 @@ const baseRequest = (url, type) => {
     }
 
     request.onload = () => {
-      // Only update nadge when success. Do nothing when status is error.
+      // Only update the badge on success. Do nothing when status is error.
       if (request.status >= 200 && request.status < 400) {
         resolve(request.response)
       } else {
