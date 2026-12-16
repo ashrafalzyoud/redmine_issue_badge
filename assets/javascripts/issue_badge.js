@@ -17,12 +17,15 @@ const isRtl = () => {
 // Put the badge in the top bar. In right-to-left pages it becomes the first
 // (right-most) item of the top menu. Themes without #loggedas are supported.
 const insertBadge = () => {
-  const menuList = document.querySelector('#top-menu > ul')
+  // Redmine's own top menu links (Home, My page, Projects). Themes may wrap the
+  // menu in extra containers, so find the list through one of its links.
+  const menuLink = document.querySelector('#top-menu a.home, #top-menu a.my-page, #top-menu a.projects')
+  const menuList = menuLink && menuLink.closest('ul')
   if (isRtl() && menuList) {
     const item = document.createElement('li')
     item.className = 'ib-menu-item'
     item.innerHTML = badgeTemplate
-    menuList.insertBefore(item, menuList.firstChild)
+    menuList.insertBefore(item, menuList.firstElementChild)
     return
   }
   const loggedas = document.getElementById('loggedas')
