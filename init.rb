@@ -20,9 +20,9 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
 require 'redmine'
-require_dependency File.expand_path('../lib/issue_badge/application_hooks', __FILE__)
-require_dependency File.expand_path('../lib/issue_badge/my_account_hooks', __FILE__)
-require_dependency File.expand_path('../lib/issue_badge/my_controller_patch', __FILE__)
+require_relative 'lib/issue_badge/application_hooks'
+require_relative 'lib/issue_badge/my_account_hooks'
+require_relative 'lib/issue_badge/my_controller_patch'
 
 # NOTE: Keep error message for a while to support Redmine3.x users.
 def issue_badge_version_message(original_message = nil)
@@ -53,10 +53,12 @@ Redmine::Plugin.register :redmine_issue_badge do
                'number_to_display' => 5
              }
 
-    zeitwerk_enabled = Rails.version > '6.0' && Rails.autoloaders.zeitwerk_enabled?
-    Rails.configuration.__send__(zeitwerk_enabled ? :after_initialize : :to_prepare) do
-      require_dependency 'my_controller'
-      MyController.prepend IssueBadge::MyControllerPatch unless MyController.included_modules.include?(IssueBadge::MyControllerPatch)
+    # Works on Redmine 5 (Rails 6.1), 6 (Rails 7.2) and 7 (Rails 8): the old
+    # Rails.autoloaders.zeitwerk_enabled? check was removed in Rails 7.
+    Rails.configuration.to_prepare do
+      unless MyController.included_modules.include?(IssueBadge::MyControllerPatch)
+        MyController.prepend IssueBadge::MyControllerPatch
+      end
     end
   rescue ::Redmine::PluginRequirementError => e
     raise ::Redmine::PluginRequirementError.new(issue_badge_version_message(e.message)) # rubocop:disable Style/RaiseArgs

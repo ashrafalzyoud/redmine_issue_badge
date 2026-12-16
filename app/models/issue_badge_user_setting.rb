@@ -8,7 +8,13 @@ class IssueBadgeUserSetting < ActiveRecord::Base # rubocop:disable Rails/Applica
 
   before_save :validate_query_id
 
-  enum badge_order: { oldest: 0, newest: 1 }
+  # Rails 7.0+ takes the name as a positional argument (keyword form removed in
+  # Rails 8.0); Rails 6.1 (Redmine 5) only knows the keyword form.
+  if Rails::VERSION::MAJOR >= 7
+    enum :badge_order, { oldest: 0, newest: 1 }
+  else
+    enum badge_order: { oldest: 0, newest: 1 }
+  end
   scope :enabled, -> { where(enabled: true) }
   scope :show_assigned_to_group, -> { where(show_assigned_to_group: true) }
 
