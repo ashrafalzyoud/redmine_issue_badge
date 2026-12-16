@@ -1,3 +1,5 @@
+<%- @issue_badge ||= IssueBadgeUserSetting.find_or_create_by_user_id(User.current) -%>
+<%- @queries ||= IssueQuery.visible(User.current) -%>
 <fieldset class="box tabular" id="pref_issue_badge">
   <legend><%=l(:title_issue_badge)%></legend>
 <%-

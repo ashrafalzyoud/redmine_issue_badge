@@ -20,9 +20,11 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
 require 'redmine'
-require_relative 'lib/issue_badge/application_hooks'
-require_relative 'lib/issue_badge/my_account_hooks'
-require_relative 'lib/issue_badge/my_controller_patch'
+# Redmine 5-7 run this file inside a to_prepare callback and add the plugin's
+# lib/ directory to the Zeitwerk autoload paths, so the constants below are
+# autoloaded (and reloaded in development) instead of being required by hand.
+IssueBadge::ApplicationHooks
+IssueBadge::MyAccountHooks
 
 # NOTE: Keep error message for a while to support Redmine3.x users.
 def issue_badge_version_message(original_message = nil)
@@ -53,12 +55,11 @@ Redmine::Plugin.register :redmine_issue_badge do
                'number_to_display' => 5
              }
 
-    # Works on Redmine 5 (Rails 6.1), 6 (Rails 7.2) and 7 (Rails 8): the old
-    # Rails.autoloaders.zeitwerk_enabled? check was removed in Rails 7.
-    Rails.configuration.to_prepare do
-      unless MyController.included_modules.include?(IssueBadge::MyControllerPatch)
-        MyController.prepend IssueBadge::MyControllerPatch
-      end
+    # init.rb itself is executed inside to_prepare, so the patch is applied right
+    # here. Registering another to_prepare block from inside one never runs it,
+    # which left MyController unpatched (@issue_badge was nil on /my/account).
+    unless MyController.included_modules.include?(IssueBadge::MyControllerPatch)
+      MyController.prepend IssueBadge::MyControllerPatch
     end
   rescue ::Redmine::PluginRequirementError => e
     raise ::Redmine::PluginRequirementError.new(issue_badge_version_message(e.message)) # rubocop:disable Style/RaiseArgs
