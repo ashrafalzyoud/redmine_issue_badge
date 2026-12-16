@@ -248,3 +248,58 @@ div.contents_wrapper::-webkit-scrollbar-thumb {
     width: 210px;
   }
 }
+
+/*---- Right-to-left languages (Arabic, Hebrew...) -----*/
+body.rtl #issue_badge > li > div,
+html[dir="rtl"] #issue_badge > li > div {
+  direction: rtl;
+  text-align: right;
+  left: auto;
+  right: 5px;
+  width: 320px;
+  max-width: 320px;
+}
+
+body.rtl #issue_badge_contents a,
+html[dir="rtl"] #issue_badge_contents a {
+  background-position: 100% 40%;
+  padding-left: 0;
+  padding-right: 20px;
+}
+
+body.rtl #issue_badge_contents > div.footer > a,
+html[dir="rtl"] #issue_badge_contents > div.footer > a {
+  background-position: 100% 50%;
+}
+
+body.rtl div.notifications > div.footer,
+html[dir="rtl"] div.notifications > div.footer {
+  text-align: right;
+  padding-right: 8px;
+}
+
+body.rtl .arrow_box:after, body.rtl .arrow_box:before,
+html[dir="rtl"] .arrow_box:after, html[dir="rtl"] .arrow_box:before {
+  left: auto;
+  right: 12px;
+}
+
+body.rtl #issue_badge .badge,
+html[dir="rtl"] #issue_badge .badge {
+  margin-left: 0;
+  margin-right: -5px;
+}
+
+body.rtl #issue_badge,
+html[dir="rtl"] #issue_badge {
+  float: left;
+}
+
+@media (max-width: 899px) {
+  body.rtl #issue_badge > li > div,
+  html[dir="rtl"] #issue_badge > li > div {
+    left: auto;
+    right: -100px;
+    width: 240px;
+  }
+}

@@ -20,7 +20,7 @@
 
       <p id='show_assigned_to_group' style="display: <%= global_enabled || @issue_badge.enabled ? 'block' : 'none' %>">
         <label><%=h l(:label_show_assigned_to_group) %></label>
-        <%= check_box :issue_badge, 'show_assigned_to_group'  %>
+        <%= check_box :issue_badge, 'show_assigned_to_group', { checked: @issue_badge.show_assigned_to_group? } %>
       </p>
       <p>
         <label for="issue_badge_query_id">

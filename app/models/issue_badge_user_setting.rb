@@ -23,8 +23,10 @@ class IssueBadgeUserSetting < ActiveRecord::Base # rubocop:disable Rails/Applica
     enabled
   end
 
+  # Issues assigned to a group the user belongs to count by default (a user who
+  # never saved the preference has nil here); only an explicit "off" excludes them.
   def show_assigned_to_group?
-    show_assigned_to_group
+    show_assigned_to_group.nil? || show_assigned_to_group
   end
 
   def validate_query_id
